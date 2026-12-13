@@ -1,18 +1,47 @@
-# BizHub Oman (UI + basic CRUD version)
+# BizHub Oman
 
-## Run
-Server:  cd server && npm install && npm run dev   (create server/.env from .env.example)
-Client:  cd client && npm install && npm run dev
+An integrated Business Management System designed to help business owners and administrators manage their business operations while allowing customers to browse businesses and book services.
 
-## What works with the database
-- Login & registration (customer, business owner, admin with admin code; businesses wait for admin approval)
-- My Profile: edit details, reset password (all roles)
-- Business: add / edit / remove services (Manage Services); accept, reject, complete orders
-- Customer: browse approved businesses, book services, view and cancel pending bookings
-- Admin: dashboard of businesses / users / bookings; approve, block, delete users
+## Run the Project
 
-## Static UI only (no server calls)
-- Forgot Password (any 6 digits unlock step 3; nothing is changed)
-- Contact Us form (shows a success message; nothing is sent)
-- Contact details and the admin Complaints inbox (sample data; edits stay on the page)
+**Server:**
+```bash
+cd server
+npm install
+npm run dev
+```
+
+Create `server/.env` using your own environment variables.
+
+**Client:**
+```bash
+cd client
+npm install
+npm run dev
+```
+
+## Features
+
+- Login and registration for customers, business owners, and admins.
+- Business profiles and admin approval.
+- Manage Services: add, edit, and remove services.
+- Customers can browse approved businesses and book services.
+- Business owners can accept, reject, and complete bookings.
+- Customers can view and cancel pending bookings.
+- Admin dashboard for managing users, businesses, and bookings.
+- User profile editing and password reset interface.
+
+## Additional Pages
+
+- Forgot Password
+- Contact Us
 - About Us
+- Admin Complaints Inbox
+
+## Technologies
+
+- MongoDB
+- Express.js
+- React.js
+- Node.js
+- Redux Toolkit
