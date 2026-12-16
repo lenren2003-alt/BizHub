@@ -21,9 +21,4 @@ export const RegistrationValidation={
         businessName:yup.string().required("Business name is required.."),
         businessCategory:yup.string().required("Business category is required.."),
     }),
-    admin:yup.object().shape({
-        ...base,
-        email,
-        adminCode:yup.string().required("Admin code is required.."),
-    }),
 };

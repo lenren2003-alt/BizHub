@@ -11,19 +11,16 @@ import Header from './Header';
 const TABS=[
     {key:'customer',label:'Customer'},
     {key:'business',label:'Business Owner'},
-    {key:'admin',label:'Admin'},
 ];
 
 const COPY={
     customer:{title:'Create your account',text:'Find businesses near you, book home service or a shop visit, and track and rate your orders.'},
     business:{title:'Register your business',text:'BizHub Oman connects small businesses with customers in their wilayat. Customers see what is close by, businesses take orders and set where they deliver, and admins keep the listings trustworthy.'},
-    admin:{title:'Admin access',text:'Admins approve businesses, manage users and keep the listings trustworthy. An admin code is required.'},
 };
 
 const initialFor={
     customer:{uname:'',email:'',phone:'',password:'',cpassword:'',area:''},
     business:{uname:'',businessName:'',businessCategory:'',email:'',phone:'',password:'',cpassword:'',area:''},
-    admin:{uname:'',email:'',phone:'',password:'',cpassword:'',area:'',adminCode:''},
 };
 
 const TextField=({name,type='text',placeholder})=>(
@@ -38,7 +35,7 @@ const Registration=()=>{
     const dispatch=useDispatch();
     const navigate=useNavigate();
     const location=useLocation();
-    const [role,setRole]=useState(location.state?.role||'customer');
+    const [role,setRole]=useState(location.state?.role==='business'?'business':'customer');
     const [done,setDone]=useState('');
 
     useEffect(()=>{
@@ -120,7 +117,6 @@ const Registration=()=>{
                                         </Field>
                                         <ErrorMessage name="area" component="p" className='bh-error'/>
                                     </FormGroup>
-                                    {role==='admin'&&<TextField name="adminCode" type="password" placeholder="Enter the admin code"/>}
 
                                     <Button type='submit' className='bh-btn w-100' disabled={isLoading||!!done}>
                                         {isLoading?<Spinner size="sm"/>:"Register"}

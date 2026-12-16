@@ -75,9 +75,11 @@ const Login=()=>{
                             <Button type="submit" className='bh-btn w-100' disabled={isLoading}>
                                 {isLoading?<Spinner size="sm"/>:"Sign In"}
                             </Button>
-                            <div className='auth-switch'>
-                                Don't have an account ? <Link to="/register" state={{role}} className='bh-link fw-bold'>Register</Link>
-                            </div>
+                            {role!=='admin'&&(
+                                <div className='auth-switch'>
+                                    Don't have an account ? <Link to="/register" state={{role}} className='bh-link fw-bold'>Register</Link>
+                                </div>
+                            )}
                         </Form>
                     </Formik>
                 </div>

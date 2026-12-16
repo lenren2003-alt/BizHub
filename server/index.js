@@ -62,17 +62,14 @@ app.post("/login",async(req,res)=>{
 app.post("/register",async(req,res)=>{
     try{
         const {role='customer',uname,email,phone,password,area,
-                businessName,businessCategory,adminCode}=req.body;
+                businessName,businessCategory}=req.body;
 
-        if(!['customer','business','admin'].includes(role))
+        // admins cannot register: they are added with "npm run create-admin"
+        if(!['customer','business'].includes(role))
             return res.status(400).send({message:"Invalid account type"});
 
         if(role==='business' && (!businessName || !businessCategory))
             return res.status(400).send({message:"Business name and category are required"});
-
-        // Admin accounts must not be open to everyone: require the secret code from .env
-        if(role==='admin' && (!process.env.ADMIN_CODE || adminCode!==process.env.ADMIN_CODE))
-            return res.status(403).send({message:"Invalid admin code"});
 
         const exists=await UserModel.findOne({email:email?.toLowerCase().trim()});
         if(exists)
