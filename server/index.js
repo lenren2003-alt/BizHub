@@ -408,6 +408,7 @@ app.put("/business/services",authOnly,async(req,res)=>{
 
 //  bookings 
 const EXPRESS_FEE=1; // OMR, laundry express option
+const SCHEDULED=['Laundry','Car Wash','Home Cleaning']; // booked for a time slot, must match the client
 
 // customer books; the bill is worked out here from the business's own prices
 app.post("/bookings",authOnly,async(req,res)=>{
@@ -419,6 +420,14 @@ app.post("/bookings",authOnly,async(req,res)=>{
         const business=await UserModel.findOne({_id:businessId,role:'business',status:'active'});
         if(!business) return res.status(404).send({message:"Business not found"});
         if(!location?.trim()) return res.status(400).send({message:"Enter the delivery address"});
+
+        // scheduled services need a time in the future, the rest are ordered for right now
+        let when=new Date();
+        if(SCHEDULED.includes(business.businessCategory)){
+            when=new Date(dateTime ?? NaN);
+            if(Number.isNaN(when.getTime())) return res.status(400).send({message:"Choose a date and time"});
+            if(when.getTime() <= Date.now()) return res.status(400).send({message:"Choose a date and time in the future"});
+        }
 
         const picked=[];
         for(const l of lines){
@@ -438,7 +447,7 @@ app.post("/bookings",authOnly,async(req,res)=>{
             lines:picked,
             items:picked.map((l)=>`${l.qty} x ${l.name}`).join(', '),
             location:location.trim(),
-            dateTime:dateTime?new Date(dateTime):new Date(),
+            dateTime:when,
             notes:notes?.trim(),
             express:isExpress,
             bill:Math.round(bill * 1000) / 1000,
