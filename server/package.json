@@ -7,7 +7,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node index.js",
     "dev": "node local.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "create-admin": "node create-admin.js"
   },
   "keywords": [],
   "author": "",
