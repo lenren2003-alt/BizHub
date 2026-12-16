@@ -5,7 +5,7 @@ import {useNavigate} from 'react-router-dom';
 import {BsPerson,BsShop,BsShieldCheck,BsBullseye} from 'react-icons/bs';
 import Header from './Header';
 import Footer from './Footer';
-
+//
 const ICONS={
     customer:<BsPerson/>,
     business:<BsShop/>,
