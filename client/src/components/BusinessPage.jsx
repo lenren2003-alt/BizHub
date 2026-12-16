@@ -19,8 +19,11 @@ const MENU_TITLE={"Coffee Shop":"Menu"};
 const tomorrow=()=>{
     const d=new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0,10);
+    // local date: toISOString() is UTC, which gives the wrong day in Oman between midnight and 4 AM
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 };
+
+const slotTime=(date,slot)=>new Date(`${date}T${String(slot.hour).padStart(2,'0')}:00`);
 
 const Dots=({left,right,bold})=>(
     <div className={'dot-line'+(bold?' bold':'')}>
@@ -79,7 +82,7 @@ const BusinessPage=()=>{
         let dateTime=new Date();
         if(scheduled){
             if(!slot) return setError('Choose a time.');
-            dateTime=new Date(`${date}T${String(slot.hour).padStart(2,'0')}:00`);
+            dateTime=slotTime(date,slot);
             if(!(dateTime > new Date())) return setError('Choose a date and time in the future.');
         }
         setSending(true);
@@ -144,7 +147,7 @@ const BusinessPage=()=>{
                                     <div className='chip-row'>
                                         {slots.map((t)=>(
                                             <button key={t.label} type='button' className={'filter-pill chip-sm'+(slot?.label===t.label?' active':'')}
-                                                onClick={()=>setSlot(t)}>{t.label}</button>
+                                                disabled={!(slotTime(date,t) > new Date())} onClick={()=>setSlot(t)}>{t.label}</button>
                                         ))}
                                     </div>
                                 </div>
