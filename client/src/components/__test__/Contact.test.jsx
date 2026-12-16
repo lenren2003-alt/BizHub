@@ -89,4 +89,19 @@ describe("Complaints",()=>{
         expect(axios.patch.mock.calls[0][0]).toMatch(/\/admin\/messages\/1\/status$/);
         expect(axios.patch.mock.calls[0][1]).toEqual({status:"resolved"});
     })
+    it("Customer Sees Own Messages And Their Status",async()=>{
+        axios.get.mockResolvedValue({data:{messages:[
+            {...complaint,kind:"complaint",status:"resolved"},
+            {_id:"2",kind:"question",subject:"Opening hours",message:"Are you open on Friday?",status:"open",createdAt:"2026-10-16"},
+        ]}});
+        renderContact("customer");
+        const user=userEvent.setup();
+        expect(await screen.findByText("Laundry order delivered late")).toBeInTheDocument();
+        expect(axios.get.mock.calls[0][0]).toMatch(/\/contact\/mine$/);
+        expect(screen.getByText("Resolved ✓")).toBeInTheDocument();
+        await user.click(screen.getByRole("button",{name:"Pending"}));
+        expect(screen.getByText("Opening hours")).toBeInTheDocument();
+        expect(screen.queryByText("Laundry order delivered late")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button",{name:/mark as resolved/i})).not.toBeInTheDocument();
+    })
 })
