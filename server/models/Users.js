@@ -20,6 +20,19 @@ const UserSchema=mongoose.Schema({
         description:{type:String},
     }],
     status:{type:String,enum:['active','pending','blocked'],default:'active'},
+    // forgot password: never returned by normal queries
+    reset:{
+        type:{
+            codeHash:String,
+            expires:Date,
+            tries:Number, // wrong codes typed
+            sentAt:Date,
+            windowStart:Date, // start of the hour that "sent" counts
+            sent:Number,
+        },
+        select:false,
+        _id:false,
+    },
     },
     {timestamps:true}
 );

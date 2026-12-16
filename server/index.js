@@ -5,6 +5,8 @@ import UserModel from './models/Users.js';
 import 'dotenv/config';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'node:crypto';
+import {mailReady,sendResetCode} from './mailer.js';
 import BookingModel from './models/Bookings.js';
 import MessageModel from './models/Messages.js';
 import ReviewModel from './models/Reviews.js';
@@ -27,7 +29,7 @@ const ROLE_NAME={customer:'Customer',business:'Business Owner',admin:'Admin'};
 
 // never send the password hash back to the browser
 const publicUser=(u)=>{
-    const {password,__v,...rest}=u.toObject();
+    const {password,__v,reset,...rest}=u.toObject();
     return rest;
 };
 
@@ -88,6 +90,131 @@ app.post("/register",async(req,res)=>{
                 ?"Business registered. You can sign in once an admin approves it."
                 :"User Registered"
         });
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// forgot password (customers and businesses): a 6-digit code is sent to the account's email
+const CODE_MINUTES=10;
+const MAX_TRIES=5; // wrong codes before a new one is needed
+const RESEND_SECONDS=45;
+const MAX_PER_HOUR=5;
+const MINUTE=60 * 1000;
+
+const cleanEmail=(v)=>typeof v==='string'?v.toLowerCase().trim():'';
+const hashCode=(id,code)=>crypto.createHmac('sha256',process.env.JWT_SECRET).update(`${id}:${code}`).digest('hex');
+const sameText=(a,b)=>{
+    const h=(v)=>crypto.createHash('sha256').update(String(v)).digest();
+    return crypto.timingSafeEqual(h(a),h(b));
+};
+
+app.post("/forgot-password",async(req,res)=>{
+    try{
+        const email=cleanEmail(req.body?.email);
+        if(!/^\S+@\S+\.\S+$/.test(email))
+            return res.status(400).send({message:"Enter a valid email"});
+        if(!mailReady())
+            return res.status(503).send({message:"Email is not set up on the server yet"});
+
+        // same answer whether or not the account exists, so this page cannot be used to look up emails
+        const ok={message:"If this email has an account, a code is on its way."};
+        const user=await UserModel.findOne({email,role:{$in:['customer','business']}}).select('+reset');
+        if(!user) return res.send(ok);
+
+        const now=Date.now();
+        const old=user.reset;
+        if(old?.sentAt && now - old.sentAt < RESEND_SECONDS * 1000) return res.send(ok); // the last code still works
+        const sameHour=old?.windowStart && now - old.windowStart < 60 * MINUTE;
+        if(sameHour && old.sent >= MAX_PER_HOUR)
+            return res.status(429).send({message:"Too many codes requested. Try again in an hour."});
+
+        const code=String(crypto.randomInt(0,1000000)).padStart(6,'0');
+        const limits={windowStart:sameHour?old.windowStart:new Date(now),sent:(sameHour?old.sent:0) + 1};
+        await UserModel.updateOne({_id:user._id},{$set:{reset:{
+            ...limits,codeHash:hashCode(user._id,code),expires:new Date(now + CODE_MINUTES * MINUTE),tries:0,sentAt:new Date(now),
+        }}});
+        try{
+            await sendResetCode(user.email,code,CODE_MINUTES);
+        }
+        catch(error){
+            console.log("Reset email failed: "+error.message);
+            await UserModel.updateOne({_id:user._id},{$set:{reset:limits}}); // let them try again at once
+            return res.status(502).send({message:"Could not send the email. Try again later."});
+        }
+        res.send(ok);
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// returns the user when the code is right. Every check uses up one try, and a right one gives it back.
+const checkCode=async(email,code)=>{
+    if(!/^\d{6}$/.test(typeof code==='string'?code:'')) return null;
+    const user=await UserModel.findOneAndUpdate(
+        {email:cleanEmail(email),role:{$in:['customer','business']},
+            'reset.expires':{$gt:new Date()},'reset.tries':{$lt:MAX_TRIES}},
+        {$inc:{'reset.tries':1}},
+        {returnDocument:'after'},
+    ).select('+reset');
+    if(!user?.reset?.codeHash || !sameText(user.reset.codeHash,hashCode(user._id,code))) return null;
+    await UserModel.updateOne({_id:user._id},{$inc:{'reset.tries':-1}});
+    return user;
+};
+const BAD_CODE="Wrong or expired code. Check it or request a new one.";
+
+app.post("/forgot-password/verify",async(req,res)=>{
+    try{
+        const {email,code}=req.body || {};
+        if(!await checkCode(email,code)) return res.status(400).send({message:BAD_CODE});
+        res.send({message:"Code verified"});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// the code is checked again here, so the password cannot be changed without it
+app.post("/forgot-password/reset",async(req,res)=>{
+    try{
+        const {email,code,password}=req.body || {};
+        if(typeof password!=='string' || password.length < 6)
+            return res.status(400).send({message:"Password must be at least 6 chars"});
+        const user=await checkCode(email,code);
+        if(!user) return res.status(400).send({message:BAD_CODE});
+
+        // a code works once: the filter makes sure it is still the same unused code
+        const done=await UserModel.updateOne(
+            {_id:user._id,'reset.codeHash':user.reset.codeHash},
+            {$set:{password:await bcrypt.hash(password,10)},$unset:{reset:1}},
+        );
+        if(!done.modifiedCount) return res.status(400).send({message:BAD_CODE});
+        res.send({message:"Password reset. You can sign in now."});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// admins who forgot their password: email + ADMIN_CODE signs them in, then they reset it in their profile
+let adminFails=[]; // times of recent wrong attempts
+app.post("/forgot-password/admin",async(req,res)=>{
+    try{
+        const {email,adminCode}=req.body || {};
+        adminFails=adminFails.filter((t)=>Date.now() - t < 15 * MINUTE);
+        if(adminFails.length >= 5)
+            return res.status(429).send({message:"Too many wrong attempts. Try again in 15 minutes."});
+
+        const codeOk=!!process.env.ADMIN_CODE && typeof adminCode==='string' && sameText(adminCode,process.env.ADMIN_CODE);
+        const user=codeOk?await UserModel.findOne({email:cleanEmail(email),role:'admin',status:'active'}):null;
+        if(!user){
+            adminFails.push(Date.now());
+            return res.status(403).send({message:"Wrong email or admin code"});
+        }
+        const token=jwt.sign({id:user._id,role:user.role},process.env.JWT_SECRET,{expiresIn:'1d'});
+        res.send({user:publicUser(user),token,message:"Verified. Choose a new password below."});
     }
     catch(error){
         res.status(500).send({message:error.message});
