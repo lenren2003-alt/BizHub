@@ -13,7 +13,7 @@ import {BrowserRouter,Routes,Route,Navigate} from 'react-router-dom'
 import {useSelector} from 'react-redux'
 
 function App(){
-  const email=useSelector((state)=>state.user.user.email);
+  const {email,role}=useSelector((state)=>state.user.user);
   return(
     <BrowserRouter>
       <Routes>
@@ -24,7 +24,8 @@ function App(){
         <Route path="/developers" element={email?<Developers/>:<Navigate to="/" replace/>}/>
         <Route path="/profile" element={email?<Profile/>:<Navigate to="/" replace/>}/>
         <Route path="/business/:id" element={email?<BusinessPage/>:<Navigate to="/" replace/>}/>
-        <Route path="/forgot" element={email?<Navigate to="/home" replace/>:<ForgotPassword/>}/>
+        {/* an admin verified with the admin code goes straight to the profile to reset the password */}
+        <Route path="/forgot" element={email?<Navigate to={role==='admin'?"/profile":"/home"} replace/>:<ForgotPassword/>}/>
         <Route path="/register" element={<Registration/>}/>
         <Route path="*" element={<Navigate to={email?"/home":"/"} replace/>}/>
       </Routes>

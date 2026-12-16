@@ -52,6 +52,22 @@ export const resetPassword=createAsyncThunk("user/resetPassword",async(data,{rej
     }
 });
 
+// forgot password: these three only return a message, the page keeps its own state
+const forgotCall=(name,path,fallback)=>createAsyncThunk(`user/${name}`,async(data,{rejectWithValue})=>{
+    try{
+        const response=await axios.post(`${API}${path}`,data);
+        return response.data;
+    }
+    catch(error){
+        return rejectWithValue(error.response?.data?.message||fallback);
+    }
+});
+export const sendCode=forgotCall("sendCode","/forgot-password","Could not send the code");
+export const verifyCode=forgotCall("verifyCode","/forgot-password/verify","Could not check the code");
+export const resetWithCode=forgotCall("resetWithCode","/forgot-password/reset","Could not reset password");
+// an admin is signed in by this one
+export const verifyAdmin=forgotCall("verifyAdmin","/forgot-password/admin","Could not verify the admin code");
+
 const initialState={
     user:{},
     token:"",
@@ -109,6 +125,10 @@ export const UserSlice=createSlice({
             state.isLoading=false;
             state.isError=true;
             state.message=action.payload;
+        })
+        .addCase(verifyAdmin.fulfilled,(state,action)=>{
+            state.user=action.payload.user;
+            state.token=action.payload.token;
         })
         .addCase(updateProfile.fulfilled,(state,action)=>{
             state.user=action.payload.user; // keep the signed-in user in sync

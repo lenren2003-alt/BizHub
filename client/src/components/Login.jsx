@@ -70,7 +70,7 @@ const Login=()=>{
                                 <ErrorMessage name="password" component="p" className='bh-error'/>
                             </FormGroup>
                             <div className='text-end mb-2'>
-                                <Link to="/forgot" className='bh-link'>Forgot Password</Link>
+                                <Link to="/forgot" state={{role}} className='bh-link'>Forgot Password</Link>
                             </div>
                             <Button type="submit" className='bh-btn w-100' disabled={isLoading}>
                                 {isLoading?<Spinner size="sm"/>:"Sign In"}
