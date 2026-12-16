@@ -11,7 +11,9 @@ npm install
 npm run dev
 ```
 
-Create `server/.env` using your own environment variables.
+Copy `server/.env.example` to `server/.env` and fill it in. `EMAIL_USER` and `EMAIL_PASS` (a Google App password) are needed for the password reset emails.
+
+Add an admin account (with the server running): `npm run create-admin`
 
 **Client:**
 ```bash
@@ -29,7 +31,7 @@ npm run dev
 - Business owners can accept, reject, and complete bookings.
 - Customers can view and cancel pending bookings.
 - Admin dashboard for managing users, businesses, and bookings.
-- User profile editing and password reset interface.
+- User profile editing and password reset by email code (admins verify with the admin code).
 
 ## Additional Pages
 
