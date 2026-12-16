@@ -6,6 +6,7 @@ import {Formik,Form,Field,ErrorMessage} from 'formik';
 import {CONTACT_INFO} from '../constants/contact';
 import {sendMessage} from '../features/MessageSlice';
 import AdminContacts from './AdminContacts';
+import MyMessages from './MyMessages';
 import {ContactValidation} from '../validations/ContactValidation';
 import Header from './Header';
 import Footer from './Footer';
@@ -146,6 +147,8 @@ const Contact=()=>{
                         </div>
                     </div>
                 </div>
+
+                <MyMessages/>
             </main>
             )}
             <Footer/>

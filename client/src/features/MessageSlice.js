@@ -15,6 +15,17 @@ export const sendMessage=createAsyncThunk("contact/send",async(data,{getState,re
     }
 });
 
+// customer or business: the messages I sent, with their status
+export const fetchMine=createAsyncThunk("contact/mine",async(_,{getState,rejectWithValue})=>{
+    try{
+        const res=await axios.get(`${API}/contact/mine`,auth(getState));
+        return res.data.messages;
+    }
+    catch(error){
+        return rejectWithValue(errMsg(error,"Could not load your messages"));
+    }
+});
+
 export const fetchComplaints=createAsyncThunk("contact/complaints",async(_,{getState,rejectWithValue})=>{
     try{
         const res=await axios.get(`${API}/admin/messages`,auth(getState));
@@ -37,6 +48,9 @@ export const setComplaintStatus=createAsyncThunk("contact/status",async({id,stat
 
 const initialState={
     complaints:[],
+    mine:[],
+    mineLoading:false,
+    mineError:"",
     isLoading:false,
     isError:false,
     message:""
@@ -47,7 +61,23 @@ export const MessageSlice=createSlice({
     initialState,
     reducers:{},
     extraReducers:(builder)=>{
-        builder.addCase(fetchComplaints.pending,(state)=>{
+        builder.addCase(fetchMine.pending,(state)=>{
+            state.mine=[]; // never show the messages of the account that was signed in before
+            state.mineLoading=true;
+            state.mineError="";
+        })
+        .addCase(fetchMine.fulfilled,(state,action)=>{
+            state.mineLoading=false;
+            state.mine=action.payload;
+        })
+        .addCase(fetchMine.rejected,(state,action)=>{
+            state.mineLoading=false;
+            state.mineError=action.payload;
+        })
+        .addCase(sendMessage.fulfilled,(state,action)=>{
+            if(action.payload.sent) state.mine.unshift(action.payload.sent);
+        })
+        .addCase(fetchComplaints.pending,(state)=>{
             state.isLoading=true;
             state.isError=false;
         })
