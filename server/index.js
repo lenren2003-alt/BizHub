@@ -506,6 +506,20 @@ app.patch("/bookings/:id/status",authOnly,async(req,res)=>{
     }
 })
 
+// what a customer or business sees of their own message (priority and isRead are for the admin only)
+const ownMessage=({_id,kind,subject,message,status,createdAt})=>({_id,kind,subject,message,status,createdAt});
+
+// my own complaints, questions and suggestions with the status the admin set
+app.get("/contact/mine",authOnly,async(req,res)=>{
+    try{
+        const messages=await MessageModel.find({user:req.userId}).sort({createdAt:-1});
+        res.send({messages:messages.map(ownMessage)});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
 // contact us / complaints (any signed-in user)
 app.post("/contact",authOnly,async(req,res)=>{
     try{
@@ -519,11 +533,11 @@ app.post("/contact",authOnly,async(req,res)=>{
 
         // the sender role comes from the account, never from the request body
         const sender=await UserModel.findById(req.userId).select('role');
-        await MessageModel.create({
+        const sent=await MessageModel.create({
             name:name.trim(),email,kind,subject:subject.trim(),message:message.trim(),
             user:req.userId,senderRole:sender?.role || 'guest',
         });
-        res.status(201).send({message:"Thank you! Your message has been sent."});
+        res.status(201).send({sent:ownMessage(sent),message:"Thank you! Your message has been sent."});
     }
     catch(error){
         res.status(500).send({message:error.message});
