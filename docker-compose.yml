@@ -6,7 +6,7 @@ services:
     env_file:
       - ./server/.env
     ports:
-      - "3002:3002"
+      - "3003:3003"
  
   client:
     build: ./client
