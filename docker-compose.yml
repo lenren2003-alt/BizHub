@@ -1,0 +1,18 @@
+services:
+  server:
+    build: ./server
+    container_name: postit-server
+    restart: unless-stopped
+    env_file:
+      - ./server/.env
+    ports:
+      - "3002:3002"
+ 
+  client:
+    build: ./client
+    container_name: postit-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
