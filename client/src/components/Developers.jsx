@@ -27,7 +27,7 @@ const REFERENCES=[
 
 const AI_TOOLS=[
     {name:'Claude (Anthropic)',use:'helped in the design'},
-    {name:'ChatGpt',use:'helped with solving errors'}
+    {name:'ChatGpt',use:'helped with solving errors'},
 ];
 
 const Developers=()=>{
