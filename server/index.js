@@ -466,6 +466,8 @@ app.post("/bookings",authOnly,async(req,res)=>{
             express:isExpress,
             bill:Math.round(bill * 1000) / 1000,
         });
+        await notify(business._id,{type:'booking',title:'New booking',
+            text:`${me.uname} booked ${booking.items} (#${refNo(booking._id)})`,link:'/home',tab:'Orders'});
         res.status(201).send({booking,message:"Booking sent. The business will confirm it soon."});
     }
     catch(error){
@@ -511,6 +513,20 @@ app.patch("/bookings/:id/status",authOnly,async(req,res)=>{
 
         booking.status=status;
         await booking.save();
+
+        // tell the other side of the booking
+        const ref=`#${refNo(booking._id)}`;
+        if(me.role==='business'){
+            const said={accepted:'accepted',rejected:'declined',completed:'completed'}[status];
+            await notify(booking.customer,{type:'booking',title:`Booking ${said}`,
+                text:status==='completed'
+                    ?`${me.businessName} completed booking ${ref}. You can rate them now.`
+                    :`${me.businessName} ${said} your booking ${ref}.`,
+                link:'/home',tab:'My Bookings'});
+        }
+        else
+            await notify(booking.business,{type:'booking',title:'Booking cancelled',
+                text:`${me.uname} cancelled booking ${ref}.`,link:'/home',tab:'Orders'});
         await booking.populate('customer','uname phone');
         await booking.populate('business','businessName businessCategory area');
         res.send({booking,message:"Updated"});
