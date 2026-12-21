@@ -10,6 +10,7 @@ import {mailReady,sendResetCode} from './mailer.js';
 import BookingModel from './models/Bookings.js';
 import MessageModel from './models/Messages.js';
 import ReviewModel from './models/Reviews.js';
+import NotificationModel from './models/Notifications.js';
 
 const app=express();
 
@@ -24,6 +25,19 @@ mongoose.connect(process.env.MONGO_URI)
 app.listen(PORT,()=>{
     console.log("Server connected at port no "+PORT)
 });
+
+// saves a notification; a failure here must never break the action that caused it
+const notify=async(users,data)=>{
+    const list=(Array.isArray(users)?users:[users]).filter(Boolean);
+    if(!list.length) return;
+    try{
+        await NotificationModel.insertMany(list.map((user)=>({...data,user})));
+    }
+    catch(error){
+        console.log("Notification not saved: "+error.message);
+    }
+};
+const refNo=(id)=>String(id).slice(-4).toUpperCase(); // same short number the pages show
 
 const ROLE_NAME={customer:'Customer',business:'Business Owner',admin:'Admin'};
 
@@ -563,6 +577,52 @@ app.patch("/admin/messages/:id/status",adminOnly,async(req,res)=>{
         const complaint=await MessageModel.findByIdAndUpdate(req.params.id,{status,isRead:true},{new:true});
         if(!complaint) return res.status(404).send({message:"Message not found"});
         res.send({complaint,message:"Updated"});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// notifications: each user only ever sees their own
+app.get("/notifications",authOnly,async(req,res)=>{
+    try{
+        const notifications=await NotificationModel.find({user:req.userId}).sort({createdAt:-1}).limit(30);
+        const unread=await NotificationModel.countDocuments({user:req.userId,isRead:false});
+        res.send({notifications,unread});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+app.patch("/notifications/read-all",authOnly,async(req,res)=>{
+    try{
+        await NotificationModel.updateMany({user:req.userId,isRead:false},{isRead:true});
+        res.send({message:"Updated"});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+app.patch("/notifications/:id/read",authOnly,async(req,res)=>{
+    try{
+        if(!mongoose.isValidObjectId(req.params.id)) return res.status(404).send({message:"Notification not found"});
+        const notification=await NotificationModel.findOneAndUpdate({_id:req.params.id,user:req.userId},{isRead:true},{returnDocument:'after'});
+        if(!notification) return res.status(404).send({message:"Notification not found"});
+        res.send({notification});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+app.delete("/notifications/:id",authOnly,async(req,res)=>{
+    try{
+        if(!mongoose.isValidObjectId(req.params.id)) return res.status(404).send({message:"Notification not found"});
+        const notification=await NotificationModel.findOneAndDelete({_id:req.params.id,user:req.userId});
+        if(!notification) return res.status(404).send({message:"Notification not found"});
+        res.send({id:req.params.id,message:"Deleted"});
     }
     catch(error){
         res.status(500).send({message:error.message});
