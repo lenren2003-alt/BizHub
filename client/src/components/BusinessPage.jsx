@@ -6,6 +6,7 @@ import {BsPlusLg,BsDashLg,BsCashCoin} from 'react-icons/bs';
 import Header from './Header';
 import Footer from './Footer';
 import {BusinessLogo,omr} from './shared';
+import {ReviewList} from './Reviews';
 import {fetchBusiness,createBooking} from '../features/BookingSlice';
 import {distanceKm,SCHEDULED,TIME_SLOTS,SPEED_NOTE} from '../constants/areas';
 
@@ -197,6 +198,9 @@ const BusinessPage=()=>{
                         </button>
                     </div>
                 </div>
+
+                <ReviewList businessId={biz._id} title='Customer reviews'
+                    emptyText='No reviews yet. Customers can rate this business after a completed booking.'/>
             </main>
             <Footer/>
         </div>
