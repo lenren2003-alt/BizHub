@@ -567,6 +567,11 @@ app.post("/contact",authOnly,async(req,res)=>{
             name:name.trim(),email,kind,subject:subject.trim(),message:message.trim(),
             user:req.userId,senderRole:sender?.role || 'guest',
         });
+        // every active admin hears about a new message
+        const admins=await UserModel.find({role:'admin',status:'active'}).select('_id');
+        const label={complaint:'complaint',question:'question',suggestion:'suggestion'}[kind];
+        await notify(admins.map((a)=>a._id),{type:'message',title:`New ${label}`,
+            text:`${name.trim()}: ${subject.trim()}`,link:'/contact'});
         res.status(201).send({sent:ownMessage(sent),message:"Thank you! Your message has been sent."});
     }
     catch(error){
@@ -592,6 +597,9 @@ app.patch("/admin/messages/:id/status",adminOnly,async(req,res)=>{
             return res.status(400).send({message:"Invalid status"});
         const complaint=await MessageModel.findByIdAndUpdate(req.params.id,{status,isRead:true},{new:true});
         if(!complaint) return res.status(404).send({message:"Message not found"});
+        if(status==='resolved')
+            await notify(complaint.user,{type:'message',title:'Message resolved',
+                text:`Your ${complaint.kind||'message'} "${complaint.subject}" was marked as resolved.`,link:'/contact'});
         res.send({complaint,message:"Updated"});
     }
     catch(error){
