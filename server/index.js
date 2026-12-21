@@ -298,6 +298,7 @@ app.delete("/admin/users/:id",adminOnly,async(req,res)=>{
             return res.status(400).send({message:"You cannot delete your own account"});
         const user=await UserModel.findByIdAndDelete(req.params.id);
         if(!user) return res.status(404).send({message:"User not found"});
+        await NotificationModel.deleteMany({user:user._id});
         res.send({id:req.params.id,message:"Deleted"});
     }
     catch(error){
