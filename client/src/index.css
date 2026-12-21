@@ -1599,3 +1599,74 @@ textarea.bh-input {
   border-color: var(--orange);
   box-shadow: 0 0 0 0.2rem rgba(255, 104, 73, 0.25);
 }
+
+/* =========================================================
+   Reviews
+   ========================================================= */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--gold);
+  vertical-align: middle;
+}
+
+.review-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-average {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.review-count {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.review-verified {
+  margin-left: 10px;
+  color: #1f6b2b;
+  font-weight: 600;
+}
+
+.rate-btn {
+  align-self: flex-start;
+  margin-left: 0;
+}
+
+.booking-rated {
+  font-weight: 600;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rate-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.rate-stars button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #c9c2b8;
+  line-height: 1;
+}
+
+.rate-stars button.on {
+  color: var(--gold);
+}
