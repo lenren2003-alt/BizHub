@@ -4,8 +4,9 @@ import {Alert,Spinner} from 'reactstrap';
 import {BsCheckCircleFill,BsXCircleFill} from 'react-icons/bs';
 import {fetchMyBookings,setBookingStatus,saveServices} from '../../features/BookingSlice';
 import {Badge,StatCard,omr,fmtDate,capital,shortId} from '../shared';
+import {ReviewList} from '../Reviews';
 
-const TABS=['Orders','Manage Services'];
+const TABS=['Orders','Manage Services','Reviews'];
 const EMPTY={name:'',unit:'',price:'',description:''};
 
 const Orders=()=>{
@@ -144,6 +145,7 @@ const ManageServices=()=>{
 
 const BusinessDashboard=()=>{
     const {bookings,isLoading,isError,message}=useSelector((state)=>state.booking);
+    const myId=useSelector((state)=>state.user.user._id);
     const dispatch=useDispatch();
     const [tab,setTab]=useState('Orders');
 
@@ -170,7 +172,10 @@ const BusinessDashboard=()=>{
             </div>
 
             {isLoading&&!bookings.length&&tab==='Orders'&&<div className='text-center py-4'><Spinner/></div>}
-            {tab==='Orders'?<Orders/>:<ManageServices/>}
+            {tab==='Orders'&&<Orders/>}
+            {tab==='Manage Services'&&<ManageServices/>}
+            {tab==='Reviews'&&<ReviewList businessId={myId} title='What customers say'
+                emptyText='No reviews yet. Customers can rate you after a completed booking.'/>}
         </main>
     );
 };
