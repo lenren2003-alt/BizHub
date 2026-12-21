@@ -3,7 +3,8 @@ import UserSlice from "./features/UserSlice";
 import AdminSlice from "./features/AdminSlice";
 import BookingSlice from "./features/BookingSlice";
 import MessageSlice from "./features/MessageSlice";
+import ReviewSlice from "./features/ReviewSlice";
 
 export const store=configureStore({
-    reducer:{user:UserSlice,admin:AdminSlice,booking:BookingSlice,contact:MessageSlice}
+    reducer:{user:UserSlice,admin:AdminSlice,booking:BookingSlice,contact:MessageSlice,review:ReviewSlice}
 });
