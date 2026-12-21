@@ -7,8 +7,14 @@ import { BrowserRouter } from "react-router-dom";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import MessageSlice from "../../features/MessageSlice";
+import NotificationSlice from "../../features/NotificationSlice";
 
 vi.mock("axios");
+
+// the header bell also loads notifications, so answer each address with its own data
+const mockGet=(data)=>axios.get.mockImplementation((url)=>Promise.resolve(
+    /\/notifications$/.test(url)?{data:{notifications:[],unread:0}}:data));
+const getCalls=(rx)=>axios.get.mock.calls.filter(([url])=>rx.test(url));
 
 const makeStore=(role)=>configureStore({
     reducer:{
@@ -20,7 +26,8 @@ const makeStore=(role)=>configureStore({
             token:"test-token",
             message:""
         })=>state,
-        contact:MessageSlice
+        contact:MessageSlice,
+        notification:NotificationSlice
     }
 });
 
@@ -78,26 +85,26 @@ describe("Complaints",()=>{
         expect(screen.queryByText(/your message has been sent/i)).not.toBeInTheDocument();
     })
     it("Admin Sees And Resolves Real Complaints",async()=>{
-        axios.get.mockResolvedValue({data:{complaints:[complaint]}});
+        mockGet({data:{complaints:[complaint]}});
         axios.patch.mockResolvedValue({data:{complaint:{...complaint,status:"resolved"}}});
         renderContact("admin");
         const user=userEvent.setup();
         expect(await screen.findByText("Laundry order delivered late")).toBeInTheDocument();
-        expect(axios.get.mock.calls[0][0]).toMatch(/\/admin\/messages$/);
+        expect(getCalls(/\/admin\/messages$/)).toHaveLength(1);
         await user.click(screen.getByRole("button",{name:/mark as resolved/i}));
         expect(await screen.findByText(/resolved ✓/i)).toBeInTheDocument();
         expect(axios.patch.mock.calls[0][0]).toMatch(/\/admin\/messages\/1\/status$/);
         expect(axios.patch.mock.calls[0][1]).toEqual({status:"resolved"});
     })
     it("Customer Sees Own Messages And Their Status",async()=>{
-        axios.get.mockResolvedValue({data:{messages:[
+        mockGet({data:{messages:[
             {...complaint,kind:"complaint",status:"resolved"},
             {_id:"2",kind:"question",subject:"Opening hours",message:"Are you open on Friday?",status:"open",createdAt:"2026-10-16"},
         ]}});
         renderContact("customer");
         const user=userEvent.setup();
         expect(await screen.findByText("Laundry order delivered late")).toBeInTheDocument();
-        expect(axios.get.mock.calls[0][0]).toMatch(/\/contact\/mine$/);
+        expect(getCalls(/\/contact\/mine$/)).toHaveLength(1);
         expect(screen.getByText("Resolved ✓")).toBeInTheDocument();
         await user.click(screen.getByRole("button",{name:"Pending"}));
         expect(screen.getByText("Opening hours")).toBeInTheDocument();
