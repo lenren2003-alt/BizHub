@@ -1,16 +1,16 @@
 services:
   server:
     build: ./server
-    container_name: postit-server
+    container_name: bizhub-server
     restart: unless-stopped
     env_file:
       - ./server/.env
     ports:
       - "3003:3003"
- 
+
   client:
     build: ./client
-    container_name: postit-client
+    container_name: bizhub-client
     restart: unless-stopped
     depends_on:
       - server
