@@ -10,6 +10,13 @@ const CustomerHome=()=>{
     const location=useLocation();
     const [tab,setTab]=useState(location.state?.tab||'Find Service');
 
+    // a notification can ask for a tab while this page is already open (each visit has its own key)
+    const [visit,setVisit]=useState(location.key);
+    if(visit!==location.key){
+        setVisit(location.key);
+        if(TABS.includes(location.state?.tab)) setTab(location.state.tab);
+    }
+
     return(
         <main className='auth-main wide-main'>
             <div className='bh-tabs page-tabs'>

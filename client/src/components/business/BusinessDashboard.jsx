@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useDispatch,useSelector} from 'react-redux';
+import {useLocation} from 'react-router-dom';
 import {Alert,Spinner} from 'reactstrap';
 import {BsCheckCircleFill,BsXCircleFill} from 'react-icons/bs';
 import {fetchMyBookings,setBookingStatus,saveServices} from '../../features/BookingSlice';
@@ -147,7 +148,15 @@ const BusinessDashboard=()=>{
     const {bookings,isLoading,isError,message}=useSelector((state)=>state.booking);
     const myId=useSelector((state)=>state.user.user._id);
     const dispatch=useDispatch();
-    const [tab,setTab]=useState('Orders');
+    const location=useLocation();
+    const [tab,setTab]=useState(TABS.includes(location.state?.tab)?location.state.tab:'Orders');
+
+    // a notification can open a tab, even while this page is already showing (each visit has its own key)
+    const [visit,setVisit]=useState(location.key);
+    if(visit!==location.key){
+        setVisit(location.key);
+        if(TABS.includes(location.state?.tab)) setTab(location.state.tab);
+    }
 
     useEffect(()=>{
         dispatch(fetchMyBookings());
