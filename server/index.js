@@ -649,7 +649,7 @@ app.delete("/notifications/:id",authOnly,async(req,res)=>{
 app.post("/reviews",authOnly,async(req,res)=>{
     try{
         const {business,rating,comment}=req.body;
-        const me=await UserModel.findById(req.userId).select('role');
+        const me=await UserModel.findById(req.userId).select('role uname');
         if(me?.role!=='customer')
             return res.status(403).send({message:"Only customers can leave a review"});
 
@@ -670,6 +670,8 @@ app.post("/reviews",authOnly,async(req,res)=>{
             return res.status(403).send({message:"You can rate this business after a completed booking"});
         const created=await ReviewModel.create({customer:req.userId,business,rating:stars,comment:comment?.trim(),verified:true});
         const review=await created.populate('customer','uname'); // the page shows the name right away
+        await notify(business,{type:'review',title:`New ${stars}-star review`,
+            text:comment?.trim()?`${me.uname}: "${comment.trim()}"`:`${me.uname} rated your business.`,link:'/home',tab:'Reviews'});
         res.status(201).send({review,message:"Thank you for your review"});
     }
     catch(error){
