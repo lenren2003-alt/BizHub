@@ -1,4 +1,4 @@
-// npm run seed : fills Bookings, Messages and Reviews so each has at least 5 documents
+// npm run seed : fills Bookings, Messages, Reviews and Notifications so each has at least 5 documents
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import 'dotenv/config';
@@ -6,6 +6,7 @@ import UserModel from './models/Users.js';
 import BookingModel from './models/Bookings.js';
 import MessageModel from './models/Messages.js';
 import ReviewModel from './models/Reviews.js';
+import NotificationModel from './models/Notifications.js';
 
 const MIN=5;
 const daysFromNow=(n)=>new Date(Date.now() + n * 24 * 3600 * 1000);
@@ -76,6 +77,14 @@ const main=async()=>{
         }
     }
     await topUp(ReviewModel,"Reviews",reviews);
+
+    await topUp(NotificationModel,"Notifications",[
+        {user:b(0)._id,type:"booking",title:"New booking",text:`${c(1).uname} booked 1 x Interior Cleaning`,link:"/home",tab:"Orders"},
+        {user:c(0)._id,type:"booking",title:"Booking completed",text:`${b(0).businessName||'The business'} completed your booking. You can rate them now.`,link:"/home",tab:"My Bookings",isRead:true},
+        {user:c(2)._id,type:"booking",title:"Booking accepted",text:`${b(2).businessName||'The business'} accepted your booking.`,link:"/home",tab:"My Bookings"},
+        {user:b(1)._id,type:"review",title:"New 4-star review",text:`${c(0).uname}: "Good value for the price"`,link:"/home",tab:"Reviews"},
+        {user:c(1)._id,type:"message",title:"Message resolved",text:'Your question "Wrong price on my bill" was marked as resolved.',link:"/contact",isRead:true},
+    ]);
 
     await mongoose.disconnect();
 };
