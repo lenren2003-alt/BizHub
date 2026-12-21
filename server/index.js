@@ -590,8 +590,20 @@ app.post("/reviews",authOnly,async(req,res)=>{
 
         // verified = the customer really had a completed booking with this business
         const done=await BookingModel.exists({customer:req.userId,business,status:'completed'});
-        const review=await ReviewModel.create({customer:req.userId,business,rating:stars,comment:comment?.trim(),verified:!!done});
+        const created=await ReviewModel.create({customer:req.userId,business,rating:stars,comment:comment?.trim(),verified:!!done});
+        const review=await created.populate('customer','uname'); // the page shows the name right away
         res.status(201).send({review,message:"Thank you for your review"});
+    }
+    catch(error){
+        res.status(500).send({message:error.message});
+    }
+})
+
+// customer: the reviews I wrote, so My Bookings knows which businesses are already rated
+app.get("/reviews/mine",authOnly,async(req,res)=>{
+    try{
+        const reviews=await ReviewModel.find({customer:req.userId}).select('business rating comment verified reviewDate');
+        res.send({reviews});
     }
     catch(error){
         res.status(500).send({message:error.message});
