@@ -588,9 +588,11 @@ app.post("/reviews",authOnly,async(req,res)=>{
         if(await ReviewModel.exists({customer:req.userId,business}))
             return res.status(409).send({message:"You already reviewed this business"});
 
-        // verified = the customer really had a completed booking with this business
+        // only after a completed booking with this business
         const done=await BookingModel.exists({customer:req.userId,business,status:'completed'});
-        const created=await ReviewModel.create({customer:req.userId,business,rating:stars,comment:comment?.trim(),verified:!!done});
+        if(!done)
+            return res.status(403).send({message:"You can rate this business after a completed booking"});
+        const created=await ReviewModel.create({customer:req.userId,business,rating:stars,comment:comment?.trim(),verified:true});
         const review=await created.populate('customer','uname'); // the page shows the name right away
         res.status(201).send({review,message:"Thank you for your review"});
     }
